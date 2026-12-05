@@ -2,7 +2,8 @@
 //! Commands: login | whoami | logout | install <mc-version> [--refresh] | java <major> | play [server]
 
 use redlauncher_lib::{
-    auth, download::Event, fabric, install, java, launch, paths::Paths, rules::Env, state::State,
+    auth, download::Event, fabric, install, java, launch, manifest, mods, paths::Paths, rules::Env,
+    state::State,
 };
 
 #[tokio::main]
@@ -113,29 +114,37 @@ async fn main() -> anyhow::Result<()> {
             println!("{} libs, main class {} ({:.2}s)", m.libraries.len(), m.main_class, started.elapsed().as_secs_f32());
         }
         "play" => {
-            // Vanilla 26.3 straight into the server (Fabric/mods come in later tasks).
-            let server = args.next().unwrap_or_else(|| "cutie.redllamaaa.uk".into());
-            let session = auth::silent_login(&client, &auth::client_id()?).await?;
             let paths = Paths::default_root().ok_or_else(|| anyhow::anyhow!("no home directory"))?;
             std::fs::create_dir_all(&paths.root)?;
             let mut state = State::load(&paths.state_file());
+            let session = auth::silent_login(&client, &auth::client_id()?).await?;
+
+            // Manifest: REDLAUNCHER_MANIFEST_URL if set, else the local server/manifest.json.
+            let manifest = if let Ok(url) = std::env::var("REDLAUNCHER_MANIFEST_URL") {
+                let (m, outcome) = mods::sync_from_url(&client, &paths, &mut state, &url, None).await?;
+                println!("manifest: {outcome:?}");
+                m
+            } else {
+                let text = std::fs::read_to_string("server/manifest.json")?;
+                let m = manifest::Manifest::parse(&text)?;
+                let report = mods::sync(&client, &paths, &mut state, &m, None).await?;
+                println!("mods: {report:?}");
+                m
+            };
+            state.save(&paths.state_file())?;
+            let server = args.next().unwrap_or_else(|| manifest.server.clone());
+
             let env = Env::current();
-            let done =
-                install::install_vanilla(&client, &paths, &mut state, "26.3", &env, false, None).await;
+            let done = install::install_vanilla(&client, &paths, &mut state, &manifest.minecraft, &env, false, None).await;
             state.save(&paths.state_file())?;
             let done = done?;
-            // ponytail: loader pinned here until the manifest sync lands (Task 9)
-            let merged =
-                fabric::install_fabric(&client, &paths, &mut state, &done.version, "0.20.1", false, None)
-                    .await;
+            let merged = fabric::install_fabric(&client, &paths, &mut state, &done.version, &manifest.fabric_loader, false, None).await;
             state.save(&paths.state_file())?;
             let merged = merged?;
-            let major = merged.java_version.major_version;
-            let bin =
-                java::ensure_java(&client, &paths, &mut state, major, env.os, &env.arch, None).await;
+            let bin = java::ensure_java(&client, &paths, &mut state, merged.java_version.major_version, env.os, &env.arch, None).await;
             state.save(&paths.state_file())?;
             let plan = launch::build_plan(&merged, &paths, &env, &bin?, &session, &server)?;
-            println!("launching {} as {} -> {server}", done.version.id, session.name);
+            println!("launching {} (Fabric {}) as {} -> {server}", merged.id, manifest.fabric_loader, session.name);
             let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<launch::LogLine>();
             let printer = tokio::spawn(async move {
                 while let Some(l) = rx.recv().await {
