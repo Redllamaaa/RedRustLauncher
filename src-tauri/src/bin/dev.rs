@@ -1,8 +1,8 @@
 //! Headless dev harness: `cargo run --bin dev -- <command>`.
-//! Commands: login | whoami | logout | install <mc-version> [--refresh] | java <major>
+//! Commands: login | whoami | logout | install <mc-version> [--refresh] | java <major> | play [server]
 
 use redlauncher_lib::{
-    auth, download::Event, install, java, paths::Paths, rules::Env, state::State,
+    auth, download::Event, install, java, launch, paths::Paths, rules::Env, state::State,
 };
 
 #[tokio::main]
@@ -100,9 +100,38 @@ async fn main() -> anyhow::Result<()> {
                 started.elapsed().as_secs_f32()
             );
         }
-        _ => {
-            eprintln!("usage: dev <login|whoami|logout|install <version> [--refresh]|java <major>>")
+        "play" => {
+            // Vanilla 26.3 straight into the server (Fabric/mods come in later tasks).
+            let server = args.next().unwrap_or_else(|| "cutie.redllamaaa.uk".into());
+            let session = auth::silent_login(&client, &auth::client_id()?).await?;
+            let paths = Paths::default_root().ok_or_else(|| anyhow::anyhow!("no home directory"))?;
+            std::fs::create_dir_all(&paths.root)?;
+            let mut state = State::load(&paths.state_file());
+            let env = Env::current();
+            let done =
+                install::install_vanilla(&client, &paths, &mut state, "26.3", &env, false, None).await;
+            state.save(&paths.state_file())?;
+            let done = done?;
+            let major = done.version.java_version.major_version;
+            let bin =
+                java::ensure_java(&client, &paths, &mut state, major, env.os, &env.arch, None).await;
+            state.save(&paths.state_file())?;
+            let plan = launch::build_plan(&done.version, &paths, &env, &bin?, &session, &server)?;
+            println!("launching {} as {} -> {server}", done.version.id, session.name);
+            let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<launch::LogLine>();
+            let printer = tokio::spawn(async move {
+                while let Some(l) = rx.recv().await {
+                    println!("[{}] {}", if l.is_err { "err" } else { "out" }, l.text);
+                }
+            });
+            let status = launch::run(&plan, &tx).await?;
+            drop(tx);
+            let _ = printer.await;
+            println!("game exited: {status}");
         }
+        _ => eprintln!(
+            "usage: dev <login|whoami|logout|install <version> [--refresh]|java <major>|play [server]>"
+        ),
     }
     Ok(())
 }

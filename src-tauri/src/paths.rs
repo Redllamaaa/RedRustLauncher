@@ -47,6 +47,9 @@ impl Paths {
     pub fn assets(&self) -> PathBuf {
         self.root.join("assets")
     }
+    pub fn natives(&self) -> PathBuf {
+        self.root.join("natives")
+    }
     pub fn runtime(&self) -> PathBuf {
         self.root.join("runtime")
     }

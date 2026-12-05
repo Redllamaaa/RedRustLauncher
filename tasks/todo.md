@@ -46,14 +46,15 @@ Common verification for every task: `cargo fmt --check`, `cargo clippy --all-tar
   - Depends on: 4
   - Files: `src-tauri/src/java.rs` (or inside `install.rs`), `src-tauri/tests/java.rs`
 
-- [ ] **Task 7: Launch builder, spawn, quick-join** (M)
+- [x] **Task 7: Launch builder, spawn, quick-join** (M)
   - Acceptance: builds JVM and game arguments from the version JSON (variable substitution, rules, classpath ordering, natives dir), including `--quickPlayMultiplayer <server>`; spawns the JVM; streams stdout/stderr lines through a channel; reports the exit status.
   - Verify: argument-builder tests against the 26.3 fixture; manual: `dev -- play` launches vanilla 26.3 and lands on your server.
   - Depends on: 2, 5, 6
   - Files: `src-tauri/src/launch.rs`, `src-tauri/tests/launch_args.rs`
 
 ### Checkpoint B
-- [ ] Vanilla 26.3 launches into your server from the dev CLI on Linux; second launch downloads and hashes nothing. If the 26.x quick-play flag behaves differently than the spec, update the spec before continuing.
+- [x] Vanilla 26.3 launches into your server from the dev CLI on Linux; second launch downloads and hashes nothing. If the 26.x quick-play flag behaves differently than the spec, update the spec before continuing.
+  - Result: launched as Redllamaaa_, quick-play connected to cutie.redllamaaa.uk (spec flag `--quickPlayMultiplayer` behaves as written). The server then refused vanilla ("requires Fabric Loader and Fabric API"), which is expected until Task 8.
 
 ## Phase 3: Fabric, mods, safety
 
