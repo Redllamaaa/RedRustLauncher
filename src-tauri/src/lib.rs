@@ -1,6 +1,7 @@
 pub mod auth;
 pub mod download;
 pub mod install;
+pub mod java;
 pub mod manifest;
 pub mod paths;
 pub mod rules;

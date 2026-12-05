@@ -1,7 +1,9 @@
 //! Headless dev harness: `cargo run --bin dev -- <command>`.
-//! Commands: login | whoami | logout | install <mc-version> [--refresh]
+//! Commands: login | whoami | logout | install <mc-version> [--refresh] | java <major>
 
-use redlauncher_lib::{auth, download::Event, install, paths::Paths, rules::Env, state::State};
+use redlauncher_lib::{
+    auth, download::Event, install, java, paths::Paths, rules::Env, state::State,
+};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -80,7 +82,27 @@ async fn main() -> anyhow::Result<()> {
             );
             println!("data dir: {}", paths.root.display());
         }
-        _ => eprintln!("usage: dev <login|whoami|logout|install <version> [--refresh]>"),
+        "java" => {
+            let major: u32 = args.next().and_then(|a| a.parse().ok()).unwrap_or(25);
+            let paths =
+                Paths::default_root().ok_or_else(|| anyhow::anyhow!("no home directory"))?;
+            std::fs::create_dir_all(&paths.root)?;
+            let mut state = State::load(&paths.state_file());
+            let env = Env::current();
+            let started = std::time::Instant::now();
+            let bin =
+                java::ensure_java(&client, &paths, &mut state, major, env.os, &env.arch, None)
+                    .await;
+            state.save(&paths.state_file())?;
+            println!(
+                "{} ({:.1}s)",
+                bin?.display(),
+                started.elapsed().as_secs_f32()
+            );
+        }
+        _ => {
+            eprintln!("usage: dev <login|whoami|logout|install <version> [--refresh]|java <major>>")
+        }
     }
     Ok(())
 }

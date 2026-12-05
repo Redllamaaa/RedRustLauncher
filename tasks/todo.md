@@ -40,7 +40,7 @@ Common verification for every task: `cargo fmt --check`, `cargo clippy --all-tar
   - Depends on: 4
   - Files: `src-tauri/src/install.rs`, `src-tauri/tests/install_rules.rs`
 
-- [ ] **Task 6: Java runtime download** (S)
+- [x] **Task 6: Java runtime download** (S)
   - Acceptance: reads the required major from the version JSON, downloads and verifies the matching Adoptium JRE into the data dir for this OS/arch, reuses it afterwards; never touches system Java; re-fetches if the required major changes.
   - Verify: test mapping (os, arch, major) → download URL/path; manual: `dev -- java <major>` then `runtime/bin/java -version` prints the major.
   - Depends on: 4
