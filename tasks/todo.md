@@ -58,7 +58,7 @@ Common verification for every task: `cargo fmt --check`, `cargo clippy --all-tar
 
 ## Phase 3: Fabric, mods, safety
 
-- [ ] **Task 8: Fabric profile install** (S)
+- [x] **Task 8: Fabric profile install** (S)
   - Acceptance: fetches the Fabric profile JSON for (minecraft, loader) from Fabric meta; merges `inheritsFrom` onto the vanilla version (libraries, main class, arguments); installs its libraries through the download engine; launch uses the merged profile.
   - Verify: merge test with the fixture (main class becomes Fabric's, libs are the union); manual: `dev -- play` shows the Fabric loader in the game's log.
   - Depends on: 5, 7

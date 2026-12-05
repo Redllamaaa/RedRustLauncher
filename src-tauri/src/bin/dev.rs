@@ -2,7 +2,7 @@
 //! Commands: login | whoami | logout | install <mc-version> [--refresh] | java <major> | play [server]
 
 use redlauncher_lib::{
-    auth, download::Event, install, java, launch, paths::Paths, rules::Env, state::State,
+    auth, download::Event, fabric, install, java, launch, paths::Paths, rules::Env, state::State,
 };
 
 #[tokio::main]
@@ -100,6 +100,18 @@ async fn main() -> anyhow::Result<()> {
                 started.elapsed().as_secs_f32()
             );
         }
+        "fabric" => {
+            let loader = args.next().unwrap_or_else(|| "0.20.1".into());
+            let paths = Paths::default_root().ok_or_else(|| anyhow::anyhow!("no home directory"))?;
+            std::fs::create_dir_all(&paths.root)?;
+            let mut state = State::load(&paths.state_file());
+            let v = install::install_vanilla(&client, &paths, &mut state, "26.3", &Env::current(), false, None).await?;
+            let started = std::time::Instant::now();
+            let m = fabric::install_fabric(&client, &paths, &mut state, &v.version, &loader, false, None).await;
+            state.save(&paths.state_file())?;
+            let m = m?;
+            println!("{} libs, main class {} ({:.2}s)", m.libraries.len(), m.main_class, started.elapsed().as_secs_f32());
+        }
         "play" => {
             // Vanilla 26.3 straight into the server (Fabric/mods come in later tasks).
             let server = args.next().unwrap_or_else(|| "cutie.redllamaaa.uk".into());
@@ -112,11 +124,17 @@ async fn main() -> anyhow::Result<()> {
                 install::install_vanilla(&client, &paths, &mut state, "26.3", &env, false, None).await;
             state.save(&paths.state_file())?;
             let done = done?;
-            let major = done.version.java_version.major_version;
+            // ponytail: loader pinned here until the manifest sync lands (Task 9)
+            let merged =
+                fabric::install_fabric(&client, &paths, &mut state, &done.version, "0.20.1", false, None)
+                    .await;
+            state.save(&paths.state_file())?;
+            let merged = merged?;
+            let major = merged.java_version.major_version;
             let bin =
                 java::ensure_java(&client, &paths, &mut state, major, env.os, &env.arch, None).await;
             state.save(&paths.state_file())?;
-            let plan = launch::build_plan(&done.version, &paths, &env, &bin?, &session, &server)?;
+            let plan = launch::build_plan(&merged, &paths, &env, &bin?, &session, &server)?;
             println!("launching {} as {} -> {server}", done.version.id, session.name);
             let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<launch::LogLine>();
             let printer = tokio::spawn(async move {
@@ -130,7 +148,7 @@ async fn main() -> anyhow::Result<()> {
             println!("game exited: {status}");
         }
         _ => eprintln!(
-            "usage: dev <login|whoami|logout|install <version> [--refresh]|java <major>|play [server]>"
+            "usage: dev <login|whoami|logout|install <version> [--refresh]|java <major>|fabric [loader]|play [server]>"
         ),
     }
     Ok(())
