@@ -1,5 +1,8 @@
 pub mod auth;
+pub mod manifest;
 pub mod paths;
+pub mod state;
+pub mod version;
 
 pub fn run() {
     tauri::Builder::default()

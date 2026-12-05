@@ -17,14 +17,14 @@ Common verification for every task: `cargo fmt --check`, `cargo clippy --all-tar
   - Depends on: 1
   - Files: `src-tauri/src/auth.rs`, `src-tauri/src/bin/dev.rs`, `src-tauri/tests/auth_parse.rs`
 
-- [ ] **Task 3: Manifest model, state file, real 26.3 fixtures** (M)
+- [x] **Task 3: Manifest model, state file, real 26.3 fixtures** (M)
   - Acceptance: `manifest.rs` parses and validates the spec'd manifest (schema field, filename and config-path confinement rejects `..` and separators); ETag-conditional fetch; `state.rs` reads/writes the installed-file cache; real 26.3 Mojang version JSON, asset index and Fabric profile JSON are saved under `src-tauri/tests/fixtures/`; the Mojang version JSON `javaVersion` field is read.
   - Verify: tests: valid manifest parses, traversal filenames rejected, state round-trips, fixtures parse into the version-JSON structs.
   - Depends on: 1
   - Files: `src-tauri/src/{manifest,state}.rs`, `src-tauri/tests/manifest.rs`, `src-tauri/tests/fixtures/*`, `server/manifest.json` (initial, can be empty mod list)
 
 ### Checkpoint A
-- [ ] All tests pass; you can log in from the dev CLI; real 26.3 fixtures captured and reviewed (any surprise in the 26.x format is noted in plan.md before Phase 2).
+- [x] All tests pass; you can log in from the dev CLI; real 26.3 fixtures captured and reviewed (any surprise in the 26.x format is noted in plan.md before Phase 2).
 
 ## Phase 2: Vanilla launch (headless)
 

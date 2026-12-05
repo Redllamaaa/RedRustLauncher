@@ -63,6 +63,18 @@ See [todo.md](todo.md) for the full checklist with acceptance criteria and verif
 
 ### Checkpoint D: all success criteria met
 
+## Findings from the real 26.3 data (Task 3)
+Captured from Mojang and Fabric meta on 2026-12-05; these change later tasks:
+- **Java 25.** `javaVersion` is `{component: java-runtime-epsilon, majorVersion: 25}`. Task 6 must fetch Java 25 (read from the JSON, never hardcoded).
+- **No native extraction (Task 5 gets simpler).** There is no `natives`/`classifiers`. Natives (LWJGL, jtracy) are ordinary libraries named `...:natives-linux` etc., chosen by OS `rules`, and go on the classpath. `${natives_directory}` is only a writable scratch dir the JVM args point at.
+- **New `default-user-jvm` argument list** (`-Xms2G -Xmx4G`, GC flags, ZGC rules). Task 7 must decide whether to apply these defaults (it should, with a user-overridable memory setting later).
+- **OS rules have `versionRange`** (Windows 10.0.17134 split for GC flags) and `arch` rules (`x86`). Task 5/7 rule evaluation must handle both.
+- **Quick join confirmed:** `--quickPlayMultiplayer ${quickPlayMultiplayer}` is gated on feature `is_quick_play_multiplayer`; `has_quick_plays_support` also adds `--quickPlayPath` (needs a writable log path).
+- **Fabric profile:** `fabric-loader` 0.20.1 is stable for 26.3 (intermediary `0.0.0`, i.e. no mapping libraries). Its libraries are Maven coordinates with a base `url` and hashes; the `fabric-loader` entry itself has **no hash**, so Task 8 must fetch its published `.sha1` or pin it another way. Main class `net.fabricmc.loader.impl.launch.knot.KnotClient`.
+- **26.4 is already at `26.4-rc-1`** upstream, so the bump rehearsal in Task 15 can use real data soon.
+- The manifest's `server` is a placeholder (`play.example.com:25565`) until you give me the real address.
+- Hardening found by tests: control characters in mod file names and config paths are rejected.
+
 ## Risks and Mitigations
 | Risk | Impact | Mitigation |
 |---|---|---|
