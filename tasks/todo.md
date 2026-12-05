@@ -1,0 +1,114 @@
+# RedLauncher V1: Task List
+
+Plan: [plan.md](plan.md). Spec: [../SPEC.md](../SPEC.md). Sizes: S = 1-2 files, M = 3-5 files.
+Common verification for every task: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test --workspace` pass.
+
+## Phase 1: Foundation and risk
+
+- [x] **Task 1: Scaffold workspace and tooling** (S)
+  - Acceptance: Tauri 2 project builds; `src-tauri` is a lib plus `main.rs`; release profile set (`lto=thin`, `codegen-units=1`, `strip`, `panic=abort`); `paths.rs` returns the data-dir layout (instance, versions, libraries, assets, runtime, state) per OS; empty window opens.
+  - Verify: `cargo tauri dev` opens a window; a `paths.rs` unit test passes on Linux.
+  - Depends on: none
+  - Files: `Cargo.toml`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, `src-tauri/src/{lib,main,paths}.rs`
+
+- [ ] **Task 2: Microsoft login chain** (M)
+  - Acceptance: device-code sign-in → Xbox Live → XSTS → Minecraft token → entitlement check → profile (uuid, name) works against the real service using `AZURE_CLIENT_ID`; refresh token stored in the OS keyring; silent refresh works on second run; each failure (no game, no Xbox profile, child account, expired refresh) yields a distinct readable error. Tokens are never logged.
+  - Verify: unit tests for response parsing against fixture JSON; manual: `cargo run --bin dev -- login` with your account twice (second is silent).
+  - Depends on: 1
+  - Files: `src-tauri/src/auth.rs`, `src-tauri/src/bin/dev.rs`, `src-tauri/tests/auth_parse.rs`
+
+- [ ] **Task 3: Manifest model, state file, real 26.3 fixtures** (M)
+  - Acceptance: `manifest.rs` parses and validates the spec'd manifest (schema field, filename and config-path confinement rejects `..` and separators); ETag-conditional fetch; `state.rs` reads/writes the installed-file cache; real 26.3 Mojang version JSON, asset index and Fabric profile JSON are saved under `src-tauri/tests/fixtures/`; the Mojang version JSON `javaVersion` field is read.
+  - Verify: tests: valid manifest parses, traversal filenames rejected, state round-trips, fixtures parse into the version-JSON structs.
+  - Depends on: 1
+  - Files: `src-tauri/src/{manifest,state}.rs`, `src-tauri/tests/manifest.rs`, `src-tauri/tests/fixtures/*`, `server/manifest.json` (initial, can be empty mod list)
+
+### Checkpoint A
+- [ ] All tests pass; you can log in from the dev CLI; real 26.3 fixtures captured and reviewed (any surprise in the 26.x format is noted in plan.md before Phase 2).
+
+## Phase 2: Vanilla launch (headless)
+
+- [ ] **Task 4: Download engine** (M)
+  - Acceptance: bounded-concurrency (~16) downloads over one pooled client; SHA streamed during download; writes to temp then atomic rename; mismatch deletes the temp and errors; skips files whose size+mtime match the state cache; progress events through a channel; a partial file never appears at the final path.
+  - Verify: integration tests against a local test server: success, hash mismatch, interrupted download, cache skip (second run makes zero requests).
+  - Depends on: 3
+  - Files: `src-tauri/src/download.rs`, `src-tauri/tests/download.rs`, `src-tauri/src/state.rs` (small)
+
+- [ ] **Task 5: Vanilla install** (M)
+  - Acceptance: from the 26.3 version JSON installs the client jar, libraries (evaluating `rules` for OS/arch and extracting natives where required), asset index and assets (objects by hash); idempotent.
+  - Verify: tests: library rule evaluation for linux/windows fixtures; manual: `dev -- install 26.3` populates the data dir; rerun downloads nothing.
+  - Depends on: 4
+  - Files: `src-tauri/src/install.rs`, `src-tauri/tests/install_rules.rs`
+
+- [ ] **Task 6: Java runtime download** (S)
+  - Acceptance: reads the required major from the version JSON, downloads and verifies the matching Adoptium JRE into the data dir for this OS/arch, reuses it afterwards; never touches system Java; re-fetches if the required major changes.
+  - Verify: test mapping (os, arch, major) → download URL/path; manual: `dev -- java <major>` then `runtime/bin/java -version` prints the major.
+  - Depends on: 4
+  - Files: `src-tauri/src/java.rs` (or inside `install.rs`), `src-tauri/tests/java.rs`
+
+- [ ] **Task 7: Launch builder, spawn, quick-join** (M)
+  - Acceptance: builds JVM and game arguments from the version JSON (variable substitution, rules, classpath ordering, natives dir), including `--quickPlayMultiplayer <server>`; spawns the JVM; streams stdout/stderr lines through a channel; reports the exit status.
+  - Verify: argument-builder tests against the 26.3 fixture; manual: `dev -- play` launches vanilla 26.3 and lands on your server.
+  - Depends on: 2, 5, 6
+  - Files: `src-tauri/src/launch.rs`, `src-tauri/tests/launch_args.rs`
+
+### Checkpoint B
+- [ ] Vanilla 26.3 launches into your server from the dev CLI on Linux; second launch downloads and hashes nothing. If the 26.x quick-play flag behaves differently than the spec, update the spec before continuing.
+
+## Phase 3: Fabric, mods, safety
+
+- [ ] **Task 8: Fabric profile install** (S)
+  - Acceptance: fetches the Fabric profile JSON for (minecraft, loader) from Fabric meta; merges `inheritsFrom` onto the vanilla version (libraries, main class, arguments); installs its libraries through the download engine; launch uses the merged profile.
+  - Verify: merge test with the fixture (main class becomes Fabric's, libs are the union); manual: `dev -- play` shows the Fabric loader in the game's log.
+  - Depends on: 5, 7
+  - Files: `src-tauri/src/fabric.rs`, `src-tauri/src/launch.rs` (small), `src-tauri/tests/fabric_merge.rs`
+
+- [ ] **Task 9: Mod and config-seed sync** (M)
+  - Acceptance: `mods/` matches `mods[]` exactly (download missing or wrong-hash, delete unlisted jars); `configs[]` entries are written if absent, kept if present, replaced when `overwrite` is true; nothing outside `mods/` and the listed config paths is touched; unchanged manifest (ETag hit) skips the step.
+  - Verify: temp-dir tests for add/update/remove, config absent/present/overwrite, and a malicious path rejected; manual: edit the manifest and see exactly those changes.
+  - Depends on: 3, 4
+  - Files: `src-tauri/src/mods.rs`, `src-tauri/tests/mod_sync.rs`
+
+- [ ] **Task 10: Preflight: metadata and version predicates** (M)
+  - Acceptance: reads `fabric.mod.json` from a jar (and nested `jars`); extracts id, version, `depends`, `breaks`, `conflicts`, `recommends`, `provides`, `environment`; implements Fabric version predicates (`>=`, `<`, `~`, `^`, `x`, `*`, ranges, `||`); an unparseable predicate yields a warning marker, never a panic.
+  - Verify: table-driven tests including predicates taken from the real mods in your manifest; jar with no `fabric.mod.json` reports cleanly.
+  - Depends on: 1
+  - Files: `src-tauri/src/preflight/{meta,version}.rs`, `src-tauri/src/preflight/mod.rs`, `src-tauri/tests/preflight_meta.rs`
+
+- [ ] **Task 11: Preflight: checks, client wiring, crash summary** (M)
+  - Acceptance: implements the spec's check table (missing/out-of-range dependency, `breaks`, duplicate ids, corrupt jar, Java major, MC and loader existence, environment warning), with severities; errors block the spawn and name the mod and problem; warnings are shown and the launch continues; after an abnormal exit the newest `crash-reports/*.txt` summary and path are surfaced.
+  - Verify: one test per row of the check table; manual: a manifest with a deliberately missing dependency refuses to launch with a clear message.
+  - Depends on: 7, 9, 10
+  - Files: `src-tauri/src/preflight/checks.rs`, `src-tauri/src/launch.rs` (small), `src-tauri/src/crash.rs`, `src-tauri/tests/preflight_checks.rs`
+
+- [ ] **Task 12: `redlauncher-check` binary and manifest CI** (S)
+  - Acceptance: `redlauncher-check <manifest.json>` downloads the listed jars to a temp dir, runs preflight, prints issues, and exits non-zero on any error; a GitHub Actions job runs it on changes to `server/**`; the check verifies the Minecraft version and Fabric loader exist upstream.
+  - Verify: run it against a good manifest (exit 0) and a deliberately broken one (non-zero) locally; the workflow passes on a PR.
+  - Depends on: 11
+  - Files: `src-tauri/src/bin/check.rs`, `.github/workflows/manifest-check.yml`
+
+### Checkpoint C
+- [ ] Headless pipeline end to end on Linux: login → sync → preflight → Fabric launch into your server. A broken manifest is rejected by both the CLI and CI. Review with you before UI work.
+
+## Phase 4: UI and release
+
+- [ ] **Task 13: Tauri commands and static UI** (M)
+  - Acceptance: commands `status`, `login`, `play`, `verify_files`, `logout`; Rust emits events (progress, log lines, preflight issues, state changes); `ui/index.html` + `app.js` (no build step) shows the signed-in name, a Play button, a progress bar, a log pane, and readable preflight and crash messages; Play is disabled while running.
+  - Verify: `cargo tauri dev`: sign in, press Play, join the server; offline launch shows the "couldn't check for updates" notice and still plays.
+  - Depends on: 11
+  - Files: `src-tauri/src/lib.rs`, `src-tauri/src/commands.rs`, `ui/index.html`, `ui/app.js`, `src-tauri/tauri.conf.json`
+
+- [ ] **Task 14: Self-update and release workflow** (M)
+  - Acceptance: `tauri-plugin-updater` configured with the public key; a GitHub Actions workflow on tag builds Linux and Windows bundles, signs them, attaches the bundles and `latest.json` to the release, with `AZURE_CLIENT_ID` supplied from repo variables; the launcher checks for updates on startup and installs on confirmation.
+  - Verify: install release N, publish N+1, and the installed copy offers and applies the update (signature verified) on Linux and Windows.
+  - Depends on: 13
+  - Files: `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `src-tauri/src/lib.rs`, `.github/workflows/release.yml`, `docs/release.md`
+
+- [ ] **Task 15: Acceptance, 26.4 rehearsal, docs** (S)
+  - Acceptance: every spec success criterion is walked through and ticked on Linux and Windows (Windows by a friend or a Windows runner); a rehearsal bumps the manifest to a newer version in a branch and the existing install migrates (including a Java major change if applicable); `docs/manifest.md` documents the manifest and how to publish a change; warm-launch timing recorded.
+  - Verify: the criteria checklist in this file is fully checked, with notes for any that were waived.
+  - Depends on: 14
+  - Files: `docs/manifest.md`, `docs/release.md`, `tasks/todo.md`
+
+### Checkpoint D
+- [ ] All spec success criteria met; ready for friends to install.

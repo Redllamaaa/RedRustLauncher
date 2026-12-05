@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "RedLauncher",
+  "version": "0.1.0",
+  "identifier": "dev.redlauncher.app",
+  "build": { "frontendDist": "../ui" },
+  "app": {
+    "windows": [{ "title": "RedLauncher", "width": 900, "height": 600 }],
+    "security": { "csp": null }
+  },
+  "bundle": { "active": true, "targets": "all", "icon": ["icons/icon.png"] }
+}
