@@ -11,7 +11,7 @@ Common verification for every task: `cargo fmt --check`, `cargo clippy --all-tar
   - Depends on: none
   - Files: `Cargo.toml`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, `src-tauri/src/{lib,main,paths}.rs`
 
-- [ ] **Task 2: Microsoft login chain** (M)
+- [x] **Task 2: Microsoft login chain** (M)
   - Acceptance: device-code sign-in → Xbox Live → XSTS → Minecraft token → entitlement check → profile (uuid, name) works against the real service using `AZURE_CLIENT_ID`; refresh token stored in the OS keyring; silent refresh works on second run; each failure (no game, no Xbox profile, child account, expired refresh) yields a distinct readable error. Tokens are never logged.
   - Verify: unit tests for response parsing against fixture JSON; manual: `cargo run --bin dev -- login` with your account twice (second is silent).
   - Depends on: 1
