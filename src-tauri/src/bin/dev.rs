@@ -1,11 +1,12 @@
 //! Headless dev harness: `cargo run --bin dev -- <command>`.
-//! Commands: login | whoami | logout
+//! Commands: login | whoami | logout | install <mc-version> [--refresh]
 
-use redlauncher_lib::auth;
+use redlauncher_lib::{auth, download::Event, install, paths::Paths, rules::Env, state::State};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    let cmd = std::env::args().nth(1).unwrap_or_default();
+    let mut args = std::env::args().skip(1);
+    let cmd = args.next().unwrap_or_default();
     let client = auth::http_client()?;
     match cmd.as_str() {
         "login" => {
@@ -33,7 +34,53 @@ async fn main() -> anyhow::Result<()> {
             auth::sign_out()?;
             println!("signed out");
         }
-        _ => eprintln!("usage: dev <login|whoami|logout>"),
+        "install" => {
+            let version = args.next().unwrap_or_else(|| "26.3".into());
+            let refresh = args.any(|a| a == "--refresh");
+            let paths =
+                Paths::default_root().ok_or_else(|| anyhow::anyhow!("no home directory"))?;
+            std::fs::create_dir_all(&paths.root)?;
+            let mut state = State::load(&paths.state_file());
+            let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+            let printer = tokio::spawn(async move {
+                let (mut n, mut bytes) = (0usize, 0u64);
+                while let Some(ev) = rx.recv().await {
+                    n += 1;
+                    if let Event::Downloaded { bytes: b, .. } = ev {
+                        bytes += b;
+                    }
+                    if n % 500 == 0 {
+                        eprintln!("  {n} files, {} MB downloaded", bytes / 1_000_000);
+                    }
+                }
+            });
+            let started = std::time::Instant::now();
+            let res = install::install_vanilla(
+                &client,
+                &paths,
+                &mut state,
+                &version,
+                &Env::current(),
+                refresh,
+                Some(&tx),
+            )
+            .await;
+            state.save(&paths.state_file())?; // keep progress even on failure
+            drop(tx);
+            let _ = printer.await;
+            let done = res?;
+            println!(
+                "installed {} in {:.1}s: {} downloaded, {} adopted, {} cached (Java {})",
+                done.version.id,
+                started.elapsed().as_secs_f32(),
+                done.report.downloaded,
+                done.report.verified,
+                done.report.cached,
+                done.version.java_version.major_version
+            );
+            println!("data dir: {}", paths.root.display());
+        }
+        _ => eprintln!("usage: dev <login|whoami|logout|install <version> [--refresh]>"),
     }
     Ok(())
 }

@@ -168,3 +168,16 @@ pub struct AssetObject {
     pub hash: String,
     pub size: u64,
 }
+
+/// Mojang's `version_manifest_v2.json` (only the fields we use).
+#[derive(Debug, Clone, Deserialize)]
+pub struct VersionManifest {
+    pub versions: Vec<VersionEntry>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct VersionEntry {
+    pub id: String,
+    pub url: String,
+    pub sha1: String,
+}

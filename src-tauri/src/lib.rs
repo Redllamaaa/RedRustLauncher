@@ -1,7 +1,9 @@
 pub mod auth;
 pub mod download;
+pub mod install;
 pub mod manifest;
 pub mod paths;
+pub mod rules;
 pub mod state;
 pub mod version;
 

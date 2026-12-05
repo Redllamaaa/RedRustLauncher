@@ -34,7 +34,7 @@ Common verification for every task: `cargo fmt --check`, `cargo clippy --all-tar
   - Depends on: 3
   - Files: `src-tauri/src/download.rs`, `src-tauri/tests/download.rs`, `src-tauri/src/state.rs` (small)
 
-- [ ] **Task 5: Vanilla install** (M)
+- [x] **Task 5: Vanilla install** (M)
   - Acceptance: from the 26.3 version JSON installs the client jar, libraries (evaluating `rules` for OS/arch and extracting natives where required), asset index and assets (objects by hash); idempotent.
   - Verify: tests: library rule evaluation for linux/windows fixtures; manual: `dev -- install 26.3` populates the data dir; rerun downloads nothing.
   - Depends on: 4
