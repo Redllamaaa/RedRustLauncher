@@ -28,7 +28,7 @@ Common verification for every task: `cargo fmt --check`, `cargo clippy --all-tar
 
 ## Phase 2: Vanilla launch (headless)
 
-- [ ] **Task 4: Download engine** (M)
+- [x] **Task 4: Download engine** (M)
   - Acceptance: bounded-concurrency (~16) downloads over one pooled client; SHA streamed during download; writes to temp then atomic rename; mismatch deletes the temp and errors; skips files whose size+mtime match the state cache; progress events through a channel; a partial file never appears at the final path.
   - Verify: integration tests against a local test server: success, hash mismatch, interrupted download, cache skip (second run makes zero requests).
   - Depends on: 3
