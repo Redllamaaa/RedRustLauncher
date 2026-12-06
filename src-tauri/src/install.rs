@@ -180,18 +180,15 @@ async fn find_version(
         .ok_or_else(|| InstallError::UnknownVersion(id.to_owned()))
 }
 
-/// Install (or verify) vanilla Minecraft `version_id`. Updates `state`; the
-/// caller saves it.
-pub async fn install_vanilla(
+/// The vanilla version JSON for `version_id`, fetched and hash-verified unless cached.
+/// An id Mojang doesn't list is `InstallError::UnknownVersion`.
+pub async fn ensure_version_json(
     client: &Client,
     paths: &Paths,
     state: &mut State,
     version_id: &str,
-    env: &Env,
     refresh: bool,
-    progress: Option<&Progress>,
-) -> Result<Installed, InstallError> {
-    // 1. Version JSON. Skip the version list entirely when it is cached.
+) -> Result<VersionJson, InstallError> {
     let vjson = version_json_path(paths, version_id);
     let vkey = format!("version-json/{version_id}");
     if refresh || !state.is_current(&vkey, &vjson) {
@@ -204,7 +201,21 @@ pub async fn install_vanilla(
         };
         ensure_file(client, state, job, refresh).await?;
     }
-    let version: VersionJson = parse("Mojang version JSON", &vjson)?;
+    parse("Mojang version JSON", &vjson)
+}
+
+/// Install (or verify) vanilla Minecraft `version_id`. Updates `state`; the
+/// caller saves it.
+pub async fn install_vanilla(
+    client: &Client,
+    paths: &Paths,
+    state: &mut State,
+    version_id: &str,
+    env: &Env,
+    refresh: bool,
+    progress: Option<&Progress>,
+) -> Result<Installed, InstallError> {
+    let version = ensure_version_json(client, paths, state, version_id, refresh).await?;
 
     // 2. Asset index.
     let aidx = asset_index_path(paths, &version.asset_index.id);

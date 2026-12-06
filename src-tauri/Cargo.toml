@@ -28,3 +28,7 @@ zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
 tokio = { version = "1.54.1", features = ["net", "io-util", "rt-multi-thread", "macros", "time", "sync"] }
+
+[[bin]]
+name = "redlauncher-check"
+path = "src/bin/check.rs"

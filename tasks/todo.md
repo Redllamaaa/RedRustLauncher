@@ -82,7 +82,7 @@ Common verification for every task: `cargo fmt --check`, `cargo clippy --all-tar
   - Depends on: 7, 9, 10
   - Files: `src-tauri/src/preflight/checks.rs`, `src-tauri/src/launch.rs` (small), `src-tauri/src/crash.rs`, `src-tauri/tests/preflight_checks.rs`
 
-- [ ] **Task 12: `redlauncher-check` binary and manifest CI** (S)
+- [x] **Task 12: `redlauncher-check` binary and manifest CI** (S)
   - Acceptance: `redlauncher-check <manifest.json>` downloads the listed jars to a temp dir, runs preflight, prints issues, and exits non-zero on any error; a GitHub Actions job runs it on changes to `server/**`; the check verifies the Minecraft version and Fabric loader exist upstream.
   - Verify: run it against a good manifest (exit 0) and a deliberately broken one (non-zero) locally; the workflow passes on a PR.
   - Depends on: 11
