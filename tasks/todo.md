@@ -100,9 +100,10 @@ Common verification for every task: `cargo fmt --check`, `cargo clippy --all-tar
   - Depends on: 11
   - Files: `src-tauri/src/lib.rs`, `src-tauri/src/commands.rs`, `ui/index.html`, `ui/app.js`, `src-tauri/tauri.conf.json`
 
-- [ ] **Task 14: Self-update and release workflow** (M)
+- [x] **Task 14: Self-update and release workflow** (M)
   - Acceptance: `tauri-plugin-updater` configured with the public key; a GitHub Actions workflow on tag builds Linux and Windows bundles, signs them, attaches the bundles and `latest.json` to the release, with `AZURE_CLIENT_ID` supplied from repo variables; the launcher checks for updates on startup and installs on confirmation.
   - Verify: install release N, publish N+1, and the installed copy offers and applies the update (signature verified) on Linux and Windows.
+  - Result: Linux verified end to end: installed v0.1.0 AppImage, published v0.1.1, the app offered the update and applied it (signature verified). Windows installer is built and signed by the same workflow but its in-place update is not yet tested; that moves to Task 15.
   - Depends on: 13
   - Files: `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `src-tauri/src/lib.rs`, `.github/workflows/release.yml`, `docs/release.md`
 
@@ -111,6 +112,20 @@ Common verification for every task: `cargo fmt --check`, `cargo clippy --all-tar
   - Verify: the criteria checklist in this file is fully checked, with notes for any that were waived.
   - Depends on: 14
   - Files: `docs/manifest.md`, `docs/release.md`, `tasks/todo.md`
+
+### Task 15 acceptance checklist (spec success criteria)
+Legend: L = Linux, W = Windows. Tick when walked through, with a note if waived.
+- [ ] 1. Clean install: sign in, Play, reach the server with all mods (L, W)
+- [x] 2. Manifest add/update/remove one mod each: next launch applies exactly those (L); sync level: exactly +2/-2 jars, 15 untouched (dev, isolated data dir)
+- [x] 3. Tampered jar (wrong hash) is never loaded; clear message (L); hash mismatch error names the jar, nothing left in mods/
+- [x] 4. Second launch: no downloads, no hashing, JVM spawn under 2 s warm (L). Release build, real install: auth refresh 2.09 s (excluded by the spec); after it, sync + install checks + preflight take 0.08 s to JVM spawn; 0 downloaded, 19 unchanged; the process had read only 17 MB at spawn (preflight reading mod jars), versus hundreds of MB of libraries and assets, so none were hashed.
+- [x] 4a. Missing dependency / wrong MC version / `breaks` rejected by CI and client; JVM never spawned (L); CLI exit 1 naming both mods; client printed the same errors and did not spawn the JVM
+- [x] 4b. Valid manifest passes preflight with no errors, ~100 mods under 1 s (L); 19 mods, 0 errors, whole check 1.4 s incl. downloads
+- [ ] 5a. 26.3 to 26.4 migration, incl. Java major change if any. Blocked: 26.4 does not exist upstream yet (`redlauncher-check` reports it). Rehearse when it is published.
+- [x] 5b. Config seed: written if absent, kept if present, replaced with `overwrite` (L); absent written, present kept, overwrite replaces once per new sha256 (by design)
+- [x] 5. Offline with an install: plays and shows the notice (L; W still to do). Fixed: the last sign-in's name and uuid are saved in the keyring and, when the Microsoft refresh can't reach the network, the game starts with them (placeholder token, notice "Offline: starting as NAME..."; the next Play retries the sign-in). Verified on Linux with no network: preflight passes, game starts as the saved profile. Unit tests for the saved-profile round trip.
+- [ ] 6. Updater picks up a new release (L done in Task 14; W)
+- [ ] 7. fmt, clippy `-D warnings`, tests pass (done on every task)
 
 ### Checkpoint D
 - [ ] All spec success criteria met; ready for friends to install.

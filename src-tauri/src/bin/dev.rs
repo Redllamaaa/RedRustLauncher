@@ -119,10 +119,12 @@ async fn main() -> anyhow::Result<()> {
             println!("{} libs, main class {} ({:.2}s)", m.libraries.len(), m.main_class, started.elapsed().as_secs_f32());
         }
         "play" => {
+            let t0 = std::time::Instant::now();
             let paths = Paths::default_root().ok_or_else(|| anyhow::anyhow!("no home directory"))?;
             std::fs::create_dir_all(&paths.root)?;
             let mut state = State::load(&paths.state_file());
-            let session = auth::silent_login(&client, &auth::client_id()?).await?;
+            let session = auth::silent_or_offline(&client, &auth::client_id()?).await?;
+            println!("timing: auth {:.2}s", t0.elapsed().as_secs_f32());
 
             // Manifest: REDLAUNCHER_MANIFEST_URL if set, else the local server/manifest.json.
             let manifest = if let Ok(url) = std::env::var("REDLAUNCHER_MANIFEST_URL") {
@@ -137,12 +139,21 @@ async fn main() -> anyhow::Result<()> {
                 m
             };
             state.save(&paths.state_file())?;
+            println!("timing: manifest+mods done at {:.2}s", t0.elapsed().as_secs_f32());
             let mut manifest = manifest;
             if let Some(server) = args.next() {
                 manifest.server = server;
             }
-            let emit: play::Emit = std::sync::Arc::new(|e| match e {
-                UiEvent::Stage(s) => println!("== {s}"),
+            let emit: play::Emit = std::sync::Arc::new(move |e| match e {
+                UiEvent::Stage(s) => {
+                    // Linux-only: bytes read by this process so far, to show nothing was hashed.
+                    let read = std::fs::read_to_string("/proc/self/io")
+                        .ok()
+                        .and_then(|t| t.lines().find_map(|l| l.strip_prefix("rchar: ").map(str::to_owned)))
+                        .and_then(|n| n.trim().parse::<u64>().ok())
+                        .unwrap_or(0);
+                    println!("== {s} (at {:.2}s, {} MB read)", t0.elapsed().as_secs_f32(), read / 1_000_000)
+                }
                 UiEvent::Notice(s) => println!("notice: {s}"),
                 UiEvent::Issue { error, message } => {
                     println!("preflight {}: {message}", if error { "error" } else { "warning" })

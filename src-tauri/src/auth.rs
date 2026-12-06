@@ -22,6 +22,9 @@ const MC_ENTITLEMENTS_URL: &str = "https://api.minecraftservices.com/entitlement
 const MC_PROFILE_URL: &str = "https://api.minecraftservices.com/minecraft/profile";
 const KEYRING_SERVICE: &str = "RedLauncher";
 const KEYRING_USER: &str = "microsoft-refresh-token";
+const KEYRING_PROFILE: &str = "last-profile";
+/// Stands in for the access token when launching offline; the game just can't join servers.
+const OFFLINE_TOKEN: &str = "0";
 
 #[derive(Debug, Error)]
 pub enum AuthError {
@@ -124,6 +127,27 @@ pub struct Session {
     pub uuid: String,
     pub name: String,
     pub expires_in: u64,
+}
+
+impl Session {
+    /// True for a session rebuilt from the saved profile because we couldn't reach Microsoft.
+    pub fn is_offline(&self) -> bool {
+        self.access_token == OFFLINE_TOKEN
+    }
+}
+
+fn encode_profile(s: &Session) -> String {
+    json!({ "uuid": s.uuid, "name": s.name }).to_string()
+}
+
+fn offline_from_cache(text: &str) -> Option<Session> {
+    let v: Value = serde_json::from_str(text).ok()?;
+    Some(Session {
+        access_token: OFFLINE_TOKEN.into(),
+        uuid: v["uuid"].as_str()?.to_owned(),
+        name: v["name"].as_str()?.to_owned(),
+        expires_in: 0,
+    })
 }
 
 impl std::fmt::Debug for Session {
@@ -237,12 +261,20 @@ fn load_refresh() -> Result<Option<String>> {
     }
 }
 
-/// Forget the stored sign-in.
+fn profile_entry() -> Result<keyring::Entry> {
+    keyring::Entry::new(KEYRING_SERVICE, KEYRING_PROFILE)
+        .map_err(|e| AuthError::Keyring(e.to_string()))
+}
+
+/// Forget the stored sign-in and the saved profile.
 pub fn sign_out() -> Result<()> {
-    match entry()?.delete_credential() {
-        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-        Err(e) => Err(AuthError::Keyring(e.to_string())),
+    for e in [entry()?, profile_entry()?] {
+        match e.delete_credential() {
+            Ok(()) | Err(keyring::Error::NoEntry) => {}
+            Err(e) => return Err(AuthError::Keyring(e.to_string())),
+        }
     }
+    Ok(())
 }
 
 // ---------- network ----------
@@ -426,12 +458,17 @@ async fn minecraft_session(client: &Client, ms: &MsTokens) -> Result<Session> {
     }
     let (uuid, name) = parse_profile(status, &body)?;
 
-    Ok(Session {
+    let session = Session {
         access_token,
         uuid,
         name,
         expires_in,
-    })
+    };
+    // Best effort: only used to play offline later.
+    if let Ok(e) = profile_entry() {
+        let _ = e.set_password(&encode_profile(&session));
+    }
+    Ok(session)
 }
 
 /// Complete a device-code sign-in started with [`start_device_code`].
@@ -450,6 +487,19 @@ pub async fn silent_login(client: &Client, client_id: &str) -> Result<Session> {
     let refresh = load_refresh()?.ok_or(AuthError::SignInRequired)?;
     let ms = refresh_ms(client, client_id, &refresh).await?;
     minecraft_session(client, &ms).await
+}
+
+/// [`silent_login`], but when Microsoft can't be reached fall back to the profile saved at the
+/// last sign-in so the game can still start (it just can't join servers).
+pub async fn silent_or_offline(client: &Client, client_id: &str) -> Result<Session> {
+    match silent_login(client, client_id).await {
+        Err(AuthError::Network(e)) => profile_entry()
+            .ok()
+            .and_then(|p| p.get_password().ok())
+            .and_then(|t| offline_from_cache(&t))
+            .ok_or(AuthError::Network(e)),
+        r => r,
+    }
 }
 
 #[cfg(test)]
@@ -579,5 +629,26 @@ mod tests {
         };
         let shown = format!("{s:?}");
         assert!(!shown.contains("SECRET-TOKEN") && shown.contains("<redacted>"));
+    }
+
+    #[test]
+    fn saved_profile_becomes_an_offline_session() {
+        let online = Session {
+            access_token: "real".into(),
+            uuid: "abc".into(),
+            name: "Steve".into(),
+            expires_in: 3600,
+        };
+        assert!(!online.is_offline());
+        let off = offline_from_cache(&encode_profile(&online)).unwrap();
+        assert_eq!((off.uuid.as_str(), off.name.as_str()), ("abc", "Steve"));
+        assert!(off.is_offline());
+        assert!(!format!("{off:?}").contains("real"));
+    }
+
+    #[test]
+    fn a_damaged_profile_cache_is_ignored() {
+        assert!(offline_from_cache("not json").is_none());
+        assert!(offline_from_cache(r#"{"uuid":"a"}"#).is_none());
     }
 }

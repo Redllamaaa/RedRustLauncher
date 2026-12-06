@@ -45,7 +45,7 @@ fn name(app: &AppState) -> Option<String> {
 pub async fn status(app: State<'_, AppState>) -> Result<Status, String> {
     if name(&app).is_none() {
         let client = auth::http_client().map_err(msg)?;
-        match auth::silent_login(&client, &auth::client_id().map_err(msg)?).await {
+        match auth::silent_or_offline(&client, &auth::client_id().map_err(msg)?).await {
             Ok(s) => *app.session.lock().unwrap() = Some(s),
             Err(AuthError::SignInRequired) => {}
             Err(e) => return Err(msg(e)),
@@ -116,7 +116,16 @@ async fn run(
     launch: bool,
     rehash: bool,
 ) -> Result<(), String> {
-    let session = app.session.lock().unwrap().clone().ok_or("sign in first")?;
+    let mut session = app.session.lock().unwrap().clone().ok_or("sign in first")?;
+    if session.is_offline() {
+        // We started without a network; try again now that Play was pressed.
+        let client = auth::http_client().map_err(msg)?;
+        let id = auth::client_id().map_err(msg)?;
+        if let Ok(s) = auth::silent_or_offline(&client, &id).await {
+            *app.session.lock().unwrap() = Some(s.clone());
+            session = s;
+        }
+    }
     if app.busy.swap(true, Ordering::SeqCst) {
         return Err("already running".into());
     }

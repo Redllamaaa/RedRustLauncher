@@ -116,6 +116,12 @@ pub async fn start(
         return Ok(());
     }
 
+    if session.is_offline() {
+        emit(UiEvent::Notice(format!(
+            "Offline: starting as {} from the saved profile. You can't join the server until you're back online.",
+            session.name
+        )));
+    }
     let plan = launch::build_plan(&merged, paths, &env, &java_bin, session, &manifest.server)?;
     emit(UiEvent::Stage(format!("Playing on {}", manifest.server)));
     let started = std::time::SystemTime::now();
