@@ -1,0 +1,18 @@
+{
+ "schemaVersion": 1,
+ "id": "easyanvils",
+ "version": "26.3.7",
+ "environment": "*",
+ "depends": {
+  "fabricloader": ">=0.20.1",
+  "minecraft": "~26.3",
+  "fabric-api": "*",
+  "forgeconfigapiport": "*",
+  "puzzleslib": "*"
+ },
+ "suggests": {
+  "modmenu": "*",
+  "yet_another_config_lib_v3": "*",
+  "mim": "*"
+ }
+}

@@ -7,6 +7,7 @@ pub mod launch;
 pub mod manifest;
 pub mod mods;
 pub mod paths;
+pub mod preflight;
 pub mod rules;
 pub mod state;
 pub mod version;

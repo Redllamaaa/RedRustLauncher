@@ -1,0 +1,11 @@
+{
+ "schemaVersion": 1,
+ "id": "pas",
+ "version": "0.13.0-FBR-26.3",
+ "environment": "*",
+ "depends": {
+  "fabricloader": ">=0.18.0",
+  "minecraft": "^26.3",
+  "fabric-api": "*"
+ }
+}

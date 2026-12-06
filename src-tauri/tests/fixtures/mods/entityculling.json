@@ -1,0 +1,20 @@
+{
+ "schemaVersion": 1,
+ "id": "entityculling",
+ "version": "1.11.3",
+ "depends": {
+  "minecraft": "~26.3",
+  "fabric-api": "*"
+ },
+ "breaks": {
+  "tlskincape": "*"
+ },
+ "jars": [
+  {
+   "file": "META-INF/jars/TRansition-1.0.26-26.3-fabric-SNAPSHOT.jar"
+  },
+  {
+   "file": "META-INF/jars/TRender-1.0.17-26.3-fabric-SNAPSHOT.jar"
+  }
+ ]
+}

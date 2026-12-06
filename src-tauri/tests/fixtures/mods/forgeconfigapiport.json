@@ -1,0 +1,22 @@
+{
+ "schemaVersion": 1,
+ "id": "forgeconfigapiport",
+ "version": "26.3.1",
+ "environment": "*",
+ "depends": {
+  "minecraft": "~26.3-",
+  "fabricloader": ">=0.19.4",
+  "fabric-api": ">=0.160.6"
+ },
+ "recommends": {
+  "modmenu": "*"
+ },
+ "jars": [
+  {
+   "file": "META-INF/jars/core-3.8.4.jar"
+  },
+  {
+   "file": "META-INF/jars/toml-3.8.4.jar"
+  }
+ ]
+}

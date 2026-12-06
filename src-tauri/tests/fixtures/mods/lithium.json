@@ -1,0 +1,14 @@
+{
+ "schemaVersion": 1,
+ "id": "lithium",
+ "version": "0.26.2+mc26.3",
+ "environment": "*",
+ "depends": {
+  "fabricloader": ">=0.19.5",
+  "minecraft": "~26.3",
+  "mixinextras": ">=0.5.5"
+ },
+ "breaks": {
+  "optifabric": "*"
+ }
+}

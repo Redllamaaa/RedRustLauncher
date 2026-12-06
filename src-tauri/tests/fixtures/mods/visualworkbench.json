@@ -1,0 +1,13 @@
+{
+ "schemaVersion": 1,
+ "id": "visualworkbench",
+ "version": "26.3.0",
+ "environment": "*",
+ "depends": {
+  "minecraft": "~26.3-",
+  "fabricloader": ">=0.19.4",
+  "fabric-api": ">=0.160.6",
+  "forgeconfigapiport": "*",
+  "puzzleslib": ">=26.3.3"
+ }
+}

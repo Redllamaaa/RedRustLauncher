@@ -1,0 +1,17 @@
+{
+ "schemaVersion": 1,
+ "id": "camera_fabric",
+ "version": "1.6",
+ "environment": "*",
+ "depends": {
+  "fabricloader": ">=0.20.1",
+  "fabric-api": "*",
+  "minecraft": "26.3",
+  "yet_another_config_lib_v3": "*"
+ },
+ "suggests": {
+  "jei": "*",
+  "jade": "*",
+  "modmenu": "*"
+ }
+}

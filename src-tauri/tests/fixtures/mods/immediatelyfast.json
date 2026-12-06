@@ -1,0 +1,11 @@
+{
+ "schemaVersion": 1,
+ "id": "immediatelyfast",
+ "version": "1.17.1+26.3",
+ "environment": "client",
+ "depends": {
+  "java": ">=25",
+  "minecraft": "26.3.x",
+  "fabricloader": ">=0.19.3"
+ }
+}
