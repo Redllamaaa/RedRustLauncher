@@ -5,7 +5,8 @@
   "identifier": "dev.redlauncher.app",
   "build": { "frontendDist": "../ui" },
   "app": {
-    "windows": [{ "title": "RedLauncher", "width": 900, "height": 600 }],
+    "windows": [{ "title": "RedLauncher", "width": 760, "height": 560, "minWidth": 560, "minHeight": 420 }],
+    "withGlobalTauri": true,
     "security": { "csp": null }
   },
   "bundle": { "active": true, "targets": "all", "icon": ["icons/icon.png"] }

@@ -2,14 +2,11 @@
 //! Commands: login | whoami | logout | install <mc-version> [--refresh] | java <major> | play [server]
 
 use redlauncher_lib::{
-    auth, crash,
+    auth,
     download::Event,
-    fabric, install, java, launch, manifest, mods,
+    fabric, install, java, manifest, mods,
     paths::Paths,
-    preflight::{
-        self,
-        checks::{self, Severity},
-    },
+    play::{self, UiEvent},
     rules::Env,
     state::State,
 };
@@ -140,60 +137,23 @@ async fn main() -> anyhow::Result<()> {
                 m
             };
             state.save(&paths.state_file())?;
-            let server = args.next().unwrap_or_else(|| manifest.server.clone());
-
-            let env = Env::current();
-            let done = install::install_vanilla(&client, &paths, &mut state, &manifest.minecraft, &env, false, None).await;
-            state.save(&paths.state_file())?;
-            let done = done?;
-            let merged = fabric::install_fabric(&client, &paths, &mut state, &done.version, &manifest.fabric_loader, false, None).await;
-            state.save(&paths.state_file())?;
-            let merged = merged?;
-            let bin = java::ensure_java(&client, &paths, &mut state, merged.java_version.major_version, env.os, &env.arch, None).await;
-            state.save(&paths.state_file())?;
-            let java_major = merged.java_version.major_version;
-            let ctx = checks::Context {
-                minecraft: manifest.minecraft.clone(),
-                loader: manifest.fabric_loader.clone(),
-                java_major,
-                required_java_major: Some(java_major),
-                minecraft_exists: None,
-                loader_exists: None,
-                classpath_mods: merged
-                    .libraries
-                    .iter()
-                    .filter_map(|l| {
-                        let jar = paths.libraries().join(&l.downloads.artifact.path);
-                        preflight::meta::read_jar(&jar).ok()
-                    })
-                    .collect(),
-            };
-            let issues = checks::check(&ctx, &checks::load_dir(&paths.mods())?);
-            for i in &issues {
-                let tag = if i.severity == Severity::Error { "error" } else { "warning" };
-                println!("preflight {tag}: {}", i.message);
+            let mut manifest = manifest;
+            if let Some(server) = args.next() {
+                manifest.server = server;
             }
-            if issues.iter().any(|i| i.severity == Severity::Error) {
-                anyhow::bail!("preflight found errors; not starting the game");
-            }
-            let plan = launch::build_plan(&merged, &paths, &env, &bin?, &session, &server)?;
-            let launched = std::time::SystemTime::now();
-            println!("launching {} (Fabric {}) as {} -> {server}", merged.id, manifest.fabric_loader, session.name);
-            let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<launch::LogLine>();
-            let printer = tokio::spawn(async move {
-                while let Some(l) = rx.recv().await {
-                    println!("[{}] {}", if l.is_err { "err" } else { "out" }, l.text);
+            let emit: play::Emit = std::sync::Arc::new(|e| match e {
+                UiEvent::Stage(s) => println!("== {s}"),
+                UiEvent::Notice(s) => println!("notice: {s}"),
+                UiEvent::Issue { error, message } => {
+                    println!("preflight {}: {message}", if error { "error" } else { "warning" })
                 }
+                UiEvent::Log { err, text } => println!("[{}] {text}", if err { "err" } else { "out" }),
+                UiEvent::Crash { summary, path } => println!("crash report {path}: {summary}"),
+                UiEvent::Files(_) | UiEvent::DeviceCode { .. } => {}
             });
-            let status = launch::run(&plan, &tx).await?;
-            drop(tx);
-            let _ = printer.await;
-            println!("game exited: {status}");
-            if !status.success() {
-                if let Some(c) = crash::newest_since(&paths.instance(), launched) {
-                    println!("crash report {}: {}", c.path.display(), c.summary);
-                }
-            }
+            let res = play::start(&client, &paths, &mut state, &manifest, &session, true, &emit).await;
+            state.save(&paths.state_file())?;
+            res?;
         }
         _ => eprintln!(
             "usage: dev <login|whoami|logout|install <version> [--refresh]|java <major>|fabric [loader]|play [server]>"
