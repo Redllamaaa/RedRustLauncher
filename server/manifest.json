@@ -41,12 +41,6 @@
       "sha256": "717a7e1df9caae6abae807b8396c28d0d1142b3eb9275f502680922a9ce38ada"
     },
     {
-      "id": "puzzleslib",
-      "file": "puzzleslib-v26.3.19-mc26.3.x+fabric.jar",
-      "url": "https://cdn.modrinth.com/data/QAGBst4M/versions/DD11hxwX/puzzleslib-v26.3.19-mc26.3.x%2Bfabric.jar",
-      "sha256": "b62a832449faeddf8025813514c746104420cd6e7fd17ac758d190866039906b"
-    },
-    {
       "id": "forgeconfigapiport",
       "file": "ForgeConfigAPIPort-v26.3.1-mc26.3.x-Fabric.jar",
       "url": "https://cdn.modrinth.com/data/ohNO6lps/versions/JpKvrr9J/ForgeConfigAPIPort-v26.3.1-mc26.3.x-Fabric.jar",
