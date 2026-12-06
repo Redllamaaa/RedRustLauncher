@@ -89,7 +89,8 @@ Common verification for every task: `cargo fmt --check`, `cargo clippy --all-tar
   - Files: `src-tauri/src/bin/check.rs`, `.github/workflows/manifest-check.yml`
 
 ### Checkpoint C
-- [ ] Headless pipeline end to end on Linux: login → sync → preflight → Fabric launch into your server. A broken manifest is rejected by both the CLI and CI. Review with you before UI work.
+- [x] Headless pipeline end to end on Linux: login → sync → preflight → Fabric launch into your server. A broken manifest is rejected by both the CLI and CI. Review with you before UI work.
+  - Result: `dev play` joins the server on the real manifest; CI passes the real manifest and failed a throwaway PR (#1, closed unmerged) with `puzzleslib` removed. Both take about 4.5 min on a cold runner (the build dominates).
 
 ## Phase 4: UI and release
 

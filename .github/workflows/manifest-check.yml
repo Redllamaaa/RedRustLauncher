@@ -13,6 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
       # The library crate links Tauri, so the runner needs its system libraries to build.
       - run: |
           sudo apt-get update
