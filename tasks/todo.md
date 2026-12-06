@@ -64,7 +64,7 @@ Common verification for every task: `cargo fmt --check`, `cargo clippy --all-tar
   - Depends on: 5, 7
   - Files: `src-tauri/src/fabric.rs`, `src-tauri/src/launch.rs` (small), `src-tauri/tests/fabric_merge.rs`
 
-- [ ] **Task 9: Mod and config-seed sync** (M)
+- [x] **Task 9: Mod and config-seed sync** (M)
   - Acceptance: `mods/` matches `mods[]` exactly (download missing or wrong-hash, delete unlisted jars); `configs[]` entries are written if absent, kept if present, replaced when `overwrite` is true; nothing outside `mods/` and the listed config paths is touched; unchanged manifest (ETag hit) skips the step.
   - Verify: temp-dir tests for add/update/remove, config absent/present/overwrite, and a malicious path rejected; manual: edit the manifest and see exactly those changes.
   - Depends on: 3, 4

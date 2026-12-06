@@ -3,6 +3,121 @@
   "minecraft": "26.3",
   "fabric_loader": "0.20.1",
   "server": "cutie.redllamaaa.uk",
-  "mods": [],
+  "mods": [
+    {
+      "id": "fabric-api",
+      "file": "fabric-api-0.167.0+26.3.jar",
+      "url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/lPHkrIVF/fabric-api-0.167.0%2B26.3.jar",
+      "sha256": "ec6c9dbd884d68ae071fdc96cbdd91f2a5256bf3085a3b457e475827b31cad19"
+    },
+    {
+      "id": "bannerseverywhere",
+      "file": "bannerseverywhere-26.3-fabric-1.1.2.jar",
+      "url": "https://github.com/Redllamaaa/RedRustLauncher/releases/download/mods-26.3/bannerseverywhere-26.3-fabric-1.1.2.jar",
+      "sha256": "2776fc298d9aacf6772cbb1db8d2047e9c7e13ed42f52828ef408191d4bf19e3"
+    },
+    {
+      "id": "camera_fabric",
+      "file": "camera-1.6.jar",
+      "url": "https://github.com/Redllamaaa/RedRustLauncher/releases/download/mods-26.3/camera-1.6.jar",
+      "sha256": "3763dac4669cbc251c41daf7d8daa7addd0e5b57a9262934e1d07d769d03d155"
+    },
+    {
+      "id": "easyanvils",
+      "file": "easyanvils-26.3.7.jar",
+      "url": "https://github.com/Redllamaaa/RedRustLauncher/releases/download/mods-26.3/easyanvils-26.3.7.jar",
+      "sha256": "4e5662fd6cec8f792ff5d5e3061963b777a2be7c002b7bf061ee9e0196c373c6"
+    },
+    {
+      "id": "red_woods",
+      "file": "red_woods-1.6.70.jar",
+      "url": "https://github.com/Redllamaaa/RedRustLauncher/releases/download/mods-26.3/red_woods-1.6.70.jar",
+      "sha256": "1f63f28ef0ed3e772a6de00c881b7900a2cdebd94e7d51de069599448505d4c9"
+    },
+    {
+      "id": "pas",
+      "file": "pas-0.13.0-FBR-26.3.jar",
+      "url": "https://github.com/Redllamaaa/RedRustLauncher/releases/download/mods-26.3/pas-0.13.0-FBR-26.3.jar",
+      "sha256": "717a7e1df9caae6abae807b8396c28d0d1142b3eb9275f502680922a9ce38ada"
+    },
+    {
+      "id": "puzzleslib",
+      "file": "puzzleslib-v26.3.19-mc26.3.x+fabric.jar",
+      "url": "https://cdn.modrinth.com/data/QAGBst4M/versions/DD11hxwX/puzzleslib-v26.3.19-mc26.3.x%2Bfabric.jar",
+      "sha256": "b62a832449faeddf8025813514c746104420cd6e7fd17ac758d190866039906b"
+    },
+    {
+      "id": "forgeconfigapiport",
+      "file": "ForgeConfigAPIPort-v26.3.1-mc26.3.x-Fabric.jar",
+      "url": "https://cdn.modrinth.com/data/ohNO6lps/versions/JpKvrr9J/ForgeConfigAPIPort-v26.3.1-mc26.3.x-Fabric.jar",
+      "sha256": "95cc2bd7a943f910a54baf2f65acde301dcfb3d8aeff2c989c04c416d5a4a1cd"
+    },
+    {
+      "id": "yet_another_config_lib_v3",
+      "file": "yet_another_config_lib_v3-3.9.7+26.3-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/1eAoo2KR/versions/s9SjoFu1/yet_another_config_lib_v3-3.9.7%2B26.3-fabric.jar",
+      "sha256": "c52d41d444522d9abba994cd4c4ee2e71a065d7c31010f92a9959b80ccb4b0f5"
+    },
+    {
+      "id": "sodium",
+      "file": "sodium-fabric-0.9.2+mc26.3.jar",
+      "url": "https://cdn.modrinth.com/data/AANobbMI/versions/bAZQdGpg/sodium-fabric-0.9.2%2Bmc26.3.jar",
+      "sha256": "87a5bb39f7e6e41106e77f122f82fc93f9d3bc0b6ebcb746b314172a446a287a"
+    },
+    {
+      "id": "lithium",
+      "file": "lithium-fabric-0.26.2+mc26.3.jar",
+      "url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/xS0Q8LSi/lithium-fabric-0.26.2%2Bmc26.3.jar",
+      "sha256": "0be5b17ef9f6e9244cd07b24b227553a73aec0cf93158cf28099f3094c167f1b"
+    },
+    {
+      "id": "ferritecore",
+      "file": "ferritecore-9.0.0-fabric.jar",
+      "url": "https://cdn.modrinth.com/data/uXXizFIs/versions/d5ddUdiB/ferritecore-9.0.0-fabric.jar",
+      "sha256": "213966c72ed967acc7392beb28a866fba301ff56b9976c2e7801c2db7de6bf22"
+    },
+    {
+      "id": "modernfix",
+      "file": "modernfix-5.27.20-build.2.jar",
+      "url": "https://cdn.modrinth.com/data/TjSm1wrD/versions/pa9cAfYg/modernfix-5.27.20-build.2.jar",
+      "sha256": "f340fff04132ae9b60eae494d2de4cd177d436da8c0e525d6bd8f5b15ed141b5"
+    },
+    {
+      "id": "entityculling",
+      "file": "entityculling-fabric-1.11.3-mc26.3.jar",
+      "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/X1g3VhTx/entityculling-fabric-1.11.3-mc26.3.jar",
+      "sha256": "d2f80514ee3382b1fa7afda4df762df50743226e3cd320b829ee507357aeafbc"
+    },
+    {
+      "id": "immediatelyfast",
+      "file": "ImmediatelyFast-Fabric-1.17.1+26.3.jar",
+      "url": "https://cdn.modrinth.com/data/5ZwdcRci/versions/3MP9UR23/ImmediatelyFast-Fabric-1.17.1%2B26.3.jar",
+      "sha256": "4b346661cd0811d98a6df8c9faeb8fafd9326ab88248430e8bec845ef1ff6dca"
+    },
+    {
+      "id": "iris",
+      "file": "iris-fabric-1.11.7+mc26.3.jar",
+      "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/vTN4NRGW/iris-fabric-1.11.7%2Bmc26.3.jar",
+      "sha256": "83ab4d3013dd56ac05ae503a2f596968911001c4ef3d82c59c5c79e64c34dd98"
+    },
+    {
+      "id": "modmenu",
+      "file": "modmenu-21.0.0.jar",
+      "url": "https://cdn.modrinth.com/data/mOgUt4GM/versions/kyy7dbrZ/modmenu-21.0.0.jar",
+      "sha256": "837812c6c98d66141db7b5dcae668f27fb78d557e8f4c0c89912985fc26a5e6f"
+    },
+    {
+      "id": "jade",
+      "file": "Jade-mc26.3-Fabric-26.3.5.jar",
+      "url": "https://cdn.modrinth.com/data/nvQzSEkH/versions/71CTWqdE/Jade-mc26.3-Fabric-26.3.5.jar",
+      "sha256": "4899d6c60afa2af859b3a7e0824d0ef6b404f26458f831e3d877faa36be9af1c"
+    },
+    {
+      "id": "visualworkbench",
+      "file": "visualworkbench-v26.3.0-mc26.3.x+fabric.jar",
+      "url": "https://cdn.modrinth.com/data/kfqD1JRw/versions/rcsB2H1O/visualworkbench-v26.3.0-mc26.3.x%2Bfabric.jar",
+      "sha256": "4fb89de55a51567c2bae98041bbdfb1f746eb9c0fa3a590ddd186ede94cf1de1"
+    }
+  ],
   "configs": []
 }
