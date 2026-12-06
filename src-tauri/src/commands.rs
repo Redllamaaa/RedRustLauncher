@@ -1,4 +1,4 @@
-//! The webview's whole API: five commands. Progress for the long ones streams
+//! The webview's whole API: a handful of commands. Progress for the long ones streams
 //! back over a `Channel` as [`UiEvent`]s.
 //! Docs: https://v2.tauri.app/develop/calling-rust/ (commands, channels),
 //! https://v2.tauri.app/develop/state-management/ (managed state).
@@ -7,7 +7,6 @@ use std::fmt::Display;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use serde::Serialize;
 use tauri::ipc::Channel;
 use tauri::State;
 use tauri_plugin_updater::UpdaterExt;
@@ -24,14 +23,6 @@ pub struct AppState {
     busy: AtomicBool,
 }
 
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Status {
-    /// The signed-in player's name, if any.
-    name: Option<String>,
-    running: bool,
-}
-
 fn msg(e: impl Display) -> String {
     format!("{e:#}")
 }
@@ -40,9 +31,9 @@ fn name(app: &AppState) -> Option<String> {
     app.session.lock().unwrap().as_ref().map(|s| s.name.clone())
 }
 
-/// Who is signed in. Tries a silent sign-in once if nobody is yet.
+/// The signed-in player's name, if any. Tries a silent sign-in once if nobody is yet.
 #[tauri::command]
-pub async fn status(app: State<'_, AppState>) -> Result<Status, String> {
+pub async fn status(app: State<'_, AppState>) -> Result<Option<String>, String> {
     if name(&app).is_none() {
         let client = auth::http_client().map_err(msg)?;
         match auth::silent_or_offline(&client, &auth::client_id().map_err(msg)?).await {
@@ -51,10 +42,7 @@ pub async fn status(app: State<'_, AppState>) -> Result<Status, String> {
             Err(e) => return Err(msg(e)),
         }
     }
-    Ok(Status {
-        name: name(&app),
-        running: app.busy.load(Ordering::SeqCst),
-    })
+    Ok(name(&app))
 }
 
 /// Device-code sign-in: sends the code to show, opens the browser, waits.
@@ -163,22 +151,13 @@ async fn go(
     res
 }
 
-#[derive(Serialize)]
-pub struct UpdateInfo {
-    version: String,
-    notes: Option<String>,
-}
-
 /// Is a newer launcher published? `None` means up to date. Errors (offline, no
 /// release yet) are returned for the UI to ignore quietly.
 /// Docs: https://v2.tauri.app/plugin/updater/#checking-for-updates
 #[tauri::command]
-pub async fn check_update(app: tauri::AppHandle) -> Result<Option<UpdateInfo>, String> {
+pub async fn check_update(app: tauri::AppHandle) -> Result<Option<String>, String> {
     let update = app.updater().map_err(msg)?.check().await.map_err(msg)?;
-    Ok(update.map(|u| UpdateInfo {
-        version: u.version,
-        notes: u.body,
-    }))
+    Ok(update.map(|u| u.version))
 }
 
 /// Download, verify (the updater checks the signature against our public key)

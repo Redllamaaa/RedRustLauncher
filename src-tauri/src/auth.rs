@@ -126,7 +126,6 @@ pub struct Session {
     pub access_token: String,
     pub uuid: String,
     pub name: String,
-    pub expires_in: u64,
 }
 
 impl Session {
@@ -146,7 +145,6 @@ fn offline_from_cache(text: &str) -> Option<Session> {
         access_token: OFFLINE_TOKEN.into(),
         uuid: v["uuid"].as_str()?.to_owned(),
         name: v["name"].as_str()?.to_owned(),
-        expires_in: 0,
     })
 }
 
@@ -428,7 +426,6 @@ async fn minecraft_session(client: &Client, ms: &MsTokens) -> Result<Session> {
             what: "Minecraft login",
         })?
         .to_owned();
-    let expires_in = v["expires_in"].as_u64().unwrap_or(86_400);
 
     let (status, body) = send(
         client.get(MC_ENTITLEMENTS_URL).bearer_auth(&access_token),
@@ -462,7 +459,6 @@ async fn minecraft_session(client: &Client, ms: &MsTokens) -> Result<Session> {
         access_token,
         uuid,
         name,
-        expires_in,
     };
     // Best effort: only used to play offline later.
     if let Ok(e) = profile_entry() {
@@ -625,7 +621,6 @@ mod tests {
             access_token: "SECRET-TOKEN".into(),
             uuid: "u".into(),
             name: "n".into(),
-            expires_in: 1,
         };
         let shown = format!("{s:?}");
         assert!(!shown.contains("SECRET-TOKEN") && shown.contains("<redacted>"));
@@ -637,7 +632,6 @@ mod tests {
             access_token: "real".into(),
             uuid: "abc".into(),
             name: "Steve".into(),
-            expires_in: 3600,
         };
         assert!(!online.is_offline());
         let off = offline_from_cache(&encode_profile(&online)).unwrap();

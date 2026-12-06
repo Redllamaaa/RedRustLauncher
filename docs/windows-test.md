@@ -23,7 +23,7 @@ Close Minecraft, press **Play** again. Pass if the game window appears within a 
 ## 4. Update (do this before the offline test)
 
 1. Close and reopen RedLauncher with the network on.
-2. Pass if it shows "RedLauncher 0.1.2 is available" (or newer) with an **Update and restart** button.
+2. Pass if it shows "RedLauncher 0.1.3 is available" (or newer) with an **Update and restart** button.
 3. Press the button. Pass if the launcher restarts as the new version and **Play** still works.
 
 ## 5. Offline (on the updated version)

@@ -1,6 +1,6 @@
 //! Data-dir layout. Everything the launcher writes lives under one root.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 const APP_DIR: &str = "RedLauncher";
 
@@ -55,12 +55,6 @@ impl Paths {
     }
     pub fn state_file(&self) -> PathBuf {
         self.root.join("state.json")
-    }
-}
-
-impl AsRef<Path> for Paths {
-    fn as_ref(&self) -> &Path {
-        &self.root
     }
 }
 

@@ -6,7 +6,7 @@
 //! sync never strips mods it couldn't replace.
 
 use std::collections::HashSet;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 use reqwest::Client;
 use thiserror::Error;
@@ -52,38 +52,6 @@ fn io(path: &Path, e: impl std::fmt::Display) -> SyncError {
     SyncError::Io {
         path: path.display().to_string(),
         msg: e.to_string(),
-    }
-}
-
-/// A bare `.jar` file name: no separators, no `..`, no drive letters.
-fn check_mod_file(name: &str) -> Result<(), SyncError> {
-    let bad = name.is_empty()
-        || name == "."
-        || name == ".."
-        || !name.to_ascii_lowercase().ends_with(".jar")
-        || name
-            .chars()
-            .any(|c| matches!(c, '/' | '\\' | ':') || c.is_control());
-    if bad {
-        Err(SyncError::BadPath(name.to_owned()))
-    } else {
-        Ok(())
-    }
-}
-
-/// Relative path of normal components, inside `config/`, naming a file.
-fn check_config_path(p: &str) -> Result<(), SyncError> {
-    let path = Path::new(p);
-    let mut comps = path.components();
-    let ok = !p.contains('\\')
-        && !p.chars().any(char::is_control)
-        && comps.next() == Some(Component::Normal("config".as_ref()))
-        && path.components().count() >= 2
-        && path.components().all(|c| matches!(c, Component::Normal(_)));
-    if ok {
-        Ok(())
-    } else {
-        Err(SyncError::BadPath(p.to_owned()))
     }
 }
 
@@ -142,11 +110,18 @@ pub async fn sync(
     m: &Manifest,
     progress: Option<&Progress>,
 ) -> Result<SyncReport, SyncError> {
-    for x in &m.mods {
-        check_mod_file(&x.file)?;
-    }
-    for c in &m.configs {
-        check_config_path(&c.path)?;
+    let bad_mod = m
+        .mods
+        .iter()
+        .map(|x| &x.file)
+        .find(|f| !manifest::safe_mod_file(f));
+    let bad_cfg = m
+        .configs
+        .iter()
+        .map(|c| &c.path)
+        .find(|p| !manifest::safe_config_path(p));
+    if let Some(p) = bad_mod.or(bad_cfg) {
+        return Err(SyncError::BadPath(p.clone()));
     }
 
     let mut jobs: Vec<Job> = m
@@ -215,7 +190,8 @@ pub async fn sync_from_url(
     match manifest::fetch(client, url, etag).await {
         Ok(Fetched::NotModified) => match cached {
             Some(m) => Ok((m, Outcome::Unchanged)),
-            None => unreachable_not_modified(),
+            // We only send If-None-Match with a cached manifest, so a 304 without one is bogus.
+            None => Err(SyncError::Manifest(ManifestError::Http(304))),
         },
         Ok(Fetched::Fresh { manifest, etag }) => {
             let report = sync(client, paths, state, &manifest, progress).await?;
@@ -232,10 +208,4 @@ pub async fn sync_from_url(
         }
         Err(e) => Err(e.into()),
     }
-}
-
-/// We only send If-None-Match when a cached manifest exists, so a 304 without
-/// one means the server answered a request we didn't make.
-fn unreachable_not_modified() -> Result<(Manifest, Outcome), SyncError> {
-    Err(SyncError::Manifest(ManifestError::Http(304)))
 }

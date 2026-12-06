@@ -1,5 +1,5 @@
-//! Everything between "Play" and the game window, shared by the app and the
-//! dev CLI: sync mods, install Minecraft/Fabric/Java, preflight, launch.
+//! Everything between "Play" and the game window: sync mods, install
+//! Minecraft/Fabric/Java, preflight, launch.
 //! Progress goes out as [`UiEvent`]s so a view only has to render them.
 
 use std::sync::Arc;

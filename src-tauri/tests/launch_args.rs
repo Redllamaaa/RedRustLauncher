@@ -29,7 +29,6 @@ fn session() -> Session {
         access_token: "SECRET-TOKEN".into(),
         uuid: "1234-uuid".into(),
         name: "Steve".into(),
-        expires_in: 86400,
     }
 }
 

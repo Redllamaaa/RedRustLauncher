@@ -177,7 +177,6 @@ fn a_merged_profile_launches_through_knot_with_the_loader_on_the_classpath() {
         access_token: "t".into(),
         uuid: "u".into(),
         name: "n".into(),
-        expires_in: 1,
     };
     let plan = build_plan(
         &m,

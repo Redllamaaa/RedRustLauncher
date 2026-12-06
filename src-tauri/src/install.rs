@@ -42,7 +42,6 @@ pub enum InstallError {
 #[derive(Debug)]
 pub struct Installed {
     pub version: VersionJson,
-    pub asset_index: AssetIndex,
     pub report: Report,
 }
 
@@ -231,9 +230,5 @@ pub async fn install_vanilla(
     // 3. Everything else, concurrently.
     let jobs = jobs_for(&version, &asset_index, paths, env)?;
     let report = download_all(client, jobs, state, DEFAULT_CONCURRENCY, progress).await?;
-    Ok(Installed {
-        version,
-        asset_index,
-        report,
-    })
+    Ok(Installed { version, report })
 }

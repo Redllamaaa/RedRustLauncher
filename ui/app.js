@@ -93,14 +93,14 @@ async function signIn() {
 // Launcher self-update: check quietly at startup, install only when asked.
 async function checkForUpdate() {
   try {
-    const u = await invoke("check_update");
-    if (!u) return;
+    const version = await invoke("check_update");
+    if (!version) return;
     const btn = Object.assign(document.createElement("button"), { textContent: "Update and restart" });
     btn.onclick = async () => {
       btn.disabled = true; btn.textContent = "Installing…";
       try { await invoke("install_update"); } catch (e) { btn.disabled = false; btn.textContent = "Update and restart"; say(String(e), "error"); }
     };
-    $("update").append(`RedLauncher ${u.version} is available.`, btn);
+    $("update").append(`RedLauncher ${version} is available.`, btn);
   } catch (e) { console.warn("update check failed:", e); } // offline or no release yet: not worth a message
 }
 
@@ -109,9 +109,9 @@ $("verify").onclick = () => run("verify_files", "Verifying…");
 
 (async () => {
   try {
-    const s = await invoke("status");
-    who(s.name);
-    if (!s.name) say("Sign in with your Microsoft account to play.");
+    const name = await invoke("status");
+    who(name);
+    if (!name) say("Sign in with your Microsoft account to play.");
   } catch (e) { who(null); say(String(e), "error"); }
 })();
 checkForUpdate();

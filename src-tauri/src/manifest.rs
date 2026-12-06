@@ -88,7 +88,7 @@ impl Manifest {
         }
         let mut seen = std::collections::HashSet::new();
         for m in &self.mods {
-            if !safe_file_name(&m.file) || !m.file.ends_with(".jar") {
+            if !safe_mod_file(&m.file) {
                 return Err(ManifestError::BadFileName(m.file.clone()));
             }
             check_remote(&m.file, &m.url, &m.sha256)?;
@@ -126,9 +126,10 @@ fn check_remote(what: &str, url: &str, sha256: &str) -> Result<(), ManifestError
     Ok(())
 }
 
-/// A bare file name: no separators, no `..`, no drive letters, no NUL.
-fn safe_file_name(name: &str) -> bool {
-    !name.is_empty()
+/// A bare `.jar` file name: no separators, no `..`, no drive letters, no NUL.
+pub fn safe_mod_file(name: &str) -> bool {
+    name.ends_with(".jar")
+        && !name.is_empty()
         && name != "."
         && name != ".."
         && !name.contains(['/', '\\', ':'])
@@ -136,7 +137,7 @@ fn safe_file_name(name: &str) -> bool {
 }
 
 /// A relative path under `config/` made only of normal components.
-fn safe_config_path(path: &str) -> bool {
+pub fn safe_config_path(path: &str) -> bool {
     if path.contains(['\\', ':']) || path.chars().any(char::is_control) {
         return false;
     }
