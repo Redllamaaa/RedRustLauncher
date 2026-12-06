@@ -1,6 +1,6 @@
 [package]
 name = "redlauncher"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 default-run = "redlauncher"
 description = "Launcher for the RedLauncher friends' Fabric server"
