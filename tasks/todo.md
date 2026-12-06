@@ -115,7 +115,7 @@ Common verification for every task: `cargo fmt --check`, `cargo clippy --all-tar
 
 ### Task 15 acceptance checklist (spec success criteria)
 Legend: L = Linux, W = Windows. Tick when walked through, with a note if waived.
-- [ ] 1. Clean install: sign in, Play, reach the server with all mods (L, W)
+- [x] 1. Clean install: sign in, Play, reach the server with all mods (L done, W still to do). Linux, empty data dir, release build: 35.5 s to JVM spawn (19 mods, Minecraft, libraries, assets, Fabric and Java 25 downloaded), then the game logged `Connecting to cutie.redllamaaa.uk, 25565` as Redllamaaa_.
 - [x] 2. Manifest add/update/remove one mod each: next launch applies exactly those (L); sync level: exactly +2/-2 jars, 15 untouched (dev, isolated data dir)
 - [x] 3. Tampered jar (wrong hash) is never loaded; clear message (L); hash mismatch error names the jar, nothing left in mods/
 - [x] 4. Second launch: no downloads, no hashing, JVM spawn under 2 s warm (L). Release build, real install: auth refresh 2.09 s (excluded by the spec); after it, sync + install checks + preflight take 0.08 s to JVM spawn; 0 downloaded, 19 unchanged; the process had read only 17 MB at spawn (preflight reading mod jars), versus hundreds of MB of libraries and assets, so none were hashed.
@@ -126,6 +126,8 @@ Legend: L = Linux, W = Windows. Tick when walked through, with a note if waived.
 - [x] 5. Offline with an install: plays and shows the notice (L; W still to do). Fixed: the last sign-in's name and uuid are saved in the keyring and, when the Microsoft refresh can't reach the network, the game starts with them (placeholder token, notice "Offline: starting as NAME..."; the next Play retries the sign-in). Verified on Linux with no network: preflight passes, game starts as the saved profile. Unit tests for the saved-profile round trip.
 - [ ] 6. Updater picks up a new release (L done in Task 14; W)
 - [ ] 7. fmt, clippy `-D warnings`, tests pass (done on every task)
+
+Windows: hand `docs/windows-test.md` to a friend and record their results against criteria 1, 5 and 6 above.
 
 ### Checkpoint D
 - [ ] All spec success criteria met; ready for friends to install.
