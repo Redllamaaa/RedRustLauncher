@@ -10,6 +10,7 @@ use std::sync::{Arc, Mutex};
 use serde::Serialize;
 use tauri::ipc::Channel;
 use tauri::State;
+use tauri_plugin_updater::UpdaterExt;
 
 use crate::auth::{self, AuthError, Session};
 use crate::paths::Paths;
@@ -151,4 +152,40 @@ async fn go(
     .await;
     state.save(&paths.state_file())?;
     res
+}
+
+#[derive(Serialize)]
+pub struct UpdateInfo {
+    version: String,
+    notes: Option<String>,
+}
+
+/// Is a newer launcher published? `None` means up to date. Errors (offline, no
+/// release yet) are returned for the UI to ignore quietly.
+/// Docs: https://v2.tauri.app/plugin/updater/#checking-for-updates
+#[tauri::command]
+pub async fn check_update(app: tauri::AppHandle) -> Result<Option<UpdateInfo>, String> {
+    let update = app.updater().map_err(msg)?.check().await.map_err(msg)?;
+    Ok(update.map(|u| UpdateInfo {
+        version: u.version,
+        notes: u.body,
+    }))
+}
+
+/// Download, verify (the updater checks the signature against our public key)
+/// and install the update, then restart.
+#[tauri::command]
+pub async fn install_update(app: tauri::AppHandle) -> Result<(), String> {
+    let update = app
+        .updater()
+        .map_err(msg)?
+        .check()
+        .await
+        .map_err(msg)?
+        .ok_or("already up to date")?;
+    update
+        .download_and_install(|_, _| {}, || {})
+        .await
+        .map_err(msg)?;
+    app.restart()
 }

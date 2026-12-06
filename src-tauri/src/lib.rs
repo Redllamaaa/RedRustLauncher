@@ -19,13 +19,16 @@ pub mod version;
 
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(commands::AppState::default())
         .invoke_handler(tauri::generate_handler![
             commands::status,
             commands::login,
             commands::logout,
             commands::play,
-            commands::verify_files
+            commands::verify_files,
+            commands::check_update,
+            commands::install_update
         ])
         .run(tauri::generate_context!())
         .expect("error while running RedLauncher");
