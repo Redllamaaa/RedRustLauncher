@@ -1,0 +1,27 @@
+name: warm-cache
+
+# Tag runs can only restore caches saved on the default branch, so build release deps here.
+on:
+  push:
+    branches: [master]
+    paths: ["Cargo.lock", "Cargo.toml", "src-tauri/Cargo.toml", "src-tauri/tauri.conf.json", ".github/workflows/warm-cache.yml"]
+  workflow_dispatch:
+
+jobs:
+  warm:
+    strategy:
+      matrix:
+        platform: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Linux system libraries
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xdg-utils libsoup-3.0-dev libssl-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: release
+      - run: npx --yes @tauri-apps/cli@2 build --no-bundle
