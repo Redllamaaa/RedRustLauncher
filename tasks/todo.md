@@ -70,7 +70,7 @@ Common verification for every task: `cargo fmt --check`, `cargo clippy --all-tar
   - Depends on: 3, 4
   - Files: `src-tauri/src/mods.rs`, `src-tauri/tests/mod_sync.rs`
 
-- [ ] **Task 10: Preflight: metadata and version predicates** (M)
+- [x] **Task 10: Preflight: metadata and version predicates** (M)
   - Acceptance: reads `fabric.mod.json` from a jar (and nested `jars`); extracts id, version, `depends`, `breaks`, `conflicts`, `recommends`, `provides`, `environment`; implements Fabric version predicates (`>=`, `<`, `~`, `^`, `x`, `*`, ranges, `||`); an unparseable predicate yields a warning marker, never a panic.
   - Verify: table-driven tests including predicates taken from the real mods in your manifest; jar with no `fabric.mod.json` reports cleanly.
   - Depends on: 1
