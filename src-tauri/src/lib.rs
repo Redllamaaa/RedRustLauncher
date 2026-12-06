@@ -1,4 +1,5 @@
 pub mod auth;
+pub mod crash;
 pub mod download;
 pub mod fabric;
 pub mod install;

@@ -2,7 +2,15 @@
 //! Commands: login | whoami | logout | install <mc-version> [--refresh] | java <major> | play [server]
 
 use redlauncher_lib::{
-    auth, download::Event, fabric, install, java, launch, manifest, mods, paths::Paths, rules::Env,
+    auth, crash,
+    download::Event,
+    fabric, install, java, launch, manifest, mods,
+    paths::Paths,
+    preflight::{
+        self,
+        checks::{self, Severity},
+    },
+    rules::Env,
     state::State,
 };
 
@@ -143,7 +151,33 @@ async fn main() -> anyhow::Result<()> {
             let merged = merged?;
             let bin = java::ensure_java(&client, &paths, &mut state, merged.java_version.major_version, env.os, &env.arch, None).await;
             state.save(&paths.state_file())?;
+            let java_major = merged.java_version.major_version;
+            let ctx = checks::Context {
+                minecraft: manifest.minecraft.clone(),
+                loader: manifest.fabric_loader.clone(),
+                java_major,
+                required_java_major: Some(java_major),
+                minecraft_exists: None,
+                loader_exists: None,
+                classpath_mods: merged
+                    .libraries
+                    .iter()
+                    .filter_map(|l| {
+                        let jar = paths.libraries().join(&l.downloads.artifact.path);
+                        preflight::meta::read_jar(&jar).ok()
+                    })
+                    .collect(),
+            };
+            let issues = checks::check(&ctx, &checks::load_dir(&paths.mods())?);
+            for i in &issues {
+                let tag = if i.severity == Severity::Error { "error" } else { "warning" };
+                println!("preflight {tag}: {}", i.message);
+            }
+            if issues.iter().any(|i| i.severity == Severity::Error) {
+                anyhow::bail!("preflight found errors; not starting the game");
+            }
             let plan = launch::build_plan(&merged, &paths, &env, &bin?, &session, &server)?;
+            let launched = std::time::SystemTime::now();
             println!("launching {} (Fabric {}) as {} -> {server}", merged.id, manifest.fabric_loader, session.name);
             let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<launch::LogLine>();
             let printer = tokio::spawn(async move {
@@ -155,6 +189,11 @@ async fn main() -> anyhow::Result<()> {
             drop(tx);
             let _ = printer.await;
             println!("game exited: {status}");
+            if !status.success() {
+                if let Some(c) = crash::newest_since(&paths.instance(), launched) {
+                    println!("crash report {}: {}", c.path.display(), c.summary);
+                }
+            }
         }
         _ => eprintln!(
             "usage: dev <login|whoami|logout|install <version> [--refresh]|java <major>|fabric [loader]|play [server]>"

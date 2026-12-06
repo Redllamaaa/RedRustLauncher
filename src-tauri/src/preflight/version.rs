@@ -22,6 +22,17 @@ pub enum Version {
     Plain(String),
 }
 
+/// Semantic versions order; a plain version only compares equal to itself.
+impl PartialOrd for Version {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        match (self, other) {
+            (Version::Semver(a), Version::Semver(b)) => Some(a.cmp(b)),
+            (a, b) if a == b => Some(Ordering::Equal),
+            _ => None,
+        }
+    }
+}
+
 impl Version {
     /// Never fails: anything that isn't numeric-dotted becomes `Plain`.
     pub fn parse(s: &str) -> Version {

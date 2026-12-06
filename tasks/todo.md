@@ -76,7 +76,7 @@ Common verification for every task: `cargo fmt --check`, `cargo clippy --all-tar
   - Depends on: 1
   - Files: `src-tauri/src/preflight/{meta,version}.rs`, `src-tauri/src/preflight/mod.rs`, `src-tauri/tests/preflight_meta.rs`
 
-- [ ] **Task 11: Preflight: checks, client wiring, crash summary** (M)
+- [x] **Task 11: Preflight: checks, client wiring, crash summary** (M)
   - Acceptance: implements the spec's check table (missing/out-of-range dependency, `breaks`, duplicate ids, corrupt jar, Java major, MC and loader existence, environment warning), with severities; errors block the spawn and name the mod and problem; warnings are shown and the launch continues; after an abnormal exit the newest `crash-reports/*.txt` summary and path are surfaced.
   - Verify: one test per row of the check table; manual: a manifest with a deliberately missing dependency refuses to launch with a clear message.
   - Depends on: 7, 9, 10
