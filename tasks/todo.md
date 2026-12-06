@@ -94,7 +94,7 @@ Common verification for every task: `cargo fmt --check`, `cargo clippy --all-tar
 
 ## Phase 4: UI and release
 
-- [ ] **Task 13: Tauri commands and static UI** (M)
+- [x] **Task 13: Tauri commands and static UI** (M)
   - Acceptance: commands `status`, `login`, `play`, `verify_files`, `logout`; Rust emits events (progress, log lines, preflight issues, state changes); `ui/index.html` + `app.js` (no build step) shows the signed-in name, a Play button, a progress bar, a log pane, and readable preflight and crash messages; Play is disabled while running.
   - Verify: `cargo tauri dev`: sign in, press Play, join the server; offline launch shows the "couldn't check for updates" notice and still plays.
   - Depends on: 11
